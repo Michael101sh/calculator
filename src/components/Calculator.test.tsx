@@ -3,6 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import Calculator from './Calculator'
+import { KEYS } from './keypadKeys'
 
 afterEach(cleanup)
 
@@ -13,11 +14,29 @@ describe('Calculator with the mouse', () => {
   it('calculates by clicking keys', async () => {
     const user = userEvent.setup()
     render(<Calculator />)
-    for (const name of ['2', 'Add', '3', 'Multiply', '4', 'Equals']) {
+    for (const name of ['2', '+', '3', '×', '4', '=']) {
       await user.click(screen.getByRole('button', { name }))
     }
     expect(shown()).toBe('20')
     expect(history()).toBe('5 × 4 =')
+  })
+})
+
+describe('Calculator keys', () => {
+  it('renders every key', () => {
+    render(<Calculator />)
+    expect(screen.getAllByRole('button')).toHaveLength(KEYS.length)
+  })
+
+  it('names each key by its visible label, except icon keys', () => {
+    render(<Calculator />)
+    for (const key of KEYS) {
+      const name = key.ariaLabel ?? key.label
+      const button = screen.getByRole('button', { name })
+      // Label in name: what voice control users say matches what is on the key.
+      expect(button.textContent).toBe(key.label)
+    }
+    expect(KEYS.filter((k) => k.ariaLabel).map((k) => k.id)).toEqual(['backspace'])
   })
 })
 
@@ -50,6 +69,14 @@ describe('Calculator with the keyboard', () => {
     render(<Calculator />)
     await user.keyboard('5/0=7')
     expect(shown()).toBe('7')
+  })
+
+  it('types a negative number after an operator', async () => {
+    const user = userEvent.setup()
+    render(<Calculator />)
+    await user.keyboard('2*-3{Enter}')
+    expect(shown()).toBe('-6')
+    expect(history()).toBe('2 × -3 =')
   })
 
   it('removes the last digit with Backspace', async () => {
@@ -94,7 +121,7 @@ describe('Calculator with the keyboard', () => {
     const user = userEvent.setup()
     render(<Calculator />)
     await user.keyboard('9')
-    await user.click(screen.getByRole('button', { name: 'Subtract' }))
+    await user.click(screen.getByRole('button', { name: '−' }))
     await user.keyboard('4{Enter}')
     expect(shown()).toBe('5')
   })

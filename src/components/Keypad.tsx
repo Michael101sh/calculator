@@ -19,7 +19,7 @@ export default function Keypad({ onKey }: KeypadProps) {
         <button
           key={key.id}
           type="button"
-          aria-label={key.name}
+          aria-label={key.ariaLabel}
           onClick={() => onKey(key.id)}
           className={`h-16 rounded-xl text-2xl font-semibold outline-offset-2 transition-[translate,box-shadow] focus-visible:outline-3 focus-visible:outline-ink active:translate-y-1 active:shadow-none ${
             key.span === 2 ? 'col-span-2' : ''
