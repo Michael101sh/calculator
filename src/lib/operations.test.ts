@@ -303,7 +303,6 @@ describe('negative number entry', () => {
 
   it('uses the typed negative number in the calculation', () => {
     expect(display('-5+3=')).toBe('-2')
-    expect(display('-5*-')).toBe('-5')
     expect(display('-5*2=')).toBe('-10')
     expect(display('-5-5=')).toBe('-10')
   })
@@ -327,13 +326,106 @@ describe('negative number entry', () => {
   it('still subtracts after a result', () => {
     expect(display('2+3=-1=')).toBe('4')
   })
+})
 
-  it('keeps "−" as a replacement when an operator is pending', () => {
-    expect(display('2*-3=')).toBe('-1')
+describe('negative number after an operator', () => {
+  it('shows the minus after an operator', () => {
+    expect(display('2*-')).toBe('-0')
+    expect(display('2*-3')).toBe('-3')
+    expect(display('2*-.5')).toBe('-0.5')
   })
 
-  it('ignores "=" on a bare minus', () => {
-    expect(display('-=')).toBe('-0')
+  it('uses the negative number as the right-hand side', () => {
+    expect(display('2*-3=')).toBe('-6')
+    expect(display('2+-3=')).toBe('-1')
+    expect(display('2--3=')).toBe('5')
+    expect(display('6/-3=')).toBe('-2')
+  })
+
+  it('keeps the history on the operator until a digit is typed', () => {
+    expect(press('2*-').history).toBe('2 ×')
+    expect(press('2*-3=').history).toBe('2 × -3 =')
+  })
+
+  it('chains from a negative right-hand side', () => {
+    expect(display('2*-3+')).toBe('-6')
+    expect(display('2*-3+10=')).toBe('4')
+  })
+
+  it('works after an intermediate result', () => {
+    expect(display('2+3*-2=')).toBe('-10')
+  })
+
+  it('lets backspace remove the sign and restores the left-hand side', () => {
+    expect(display('2*-<')).toBe('2')
+    expect(display('2*-<3=')).toBe('6')
+    expect(press('2*-<').fresh).toBe(true)
+  })
+
+  it('treats a typed zero after the sign as a number', () => {
+    expect(display('2*-0=')).toBe('0')
+    expect(display('2*-0+')).toBe('0')
+  })
+})
+
+describe('operator after a lone sign', () => {
+  it('replaces the pending operator', () => {
+    expect(display('2*-+')).toBe('2')
+    expect(press('2*-+').history).toBe('2 +')
+    expect(display('2*-+3=')).toBe('5')
+  })
+
+  it('replaces the pending operator with "−"', () => {
+    expect(display('2*--')).toBe('2')
+    expect(display('2*--3=')).toBe('-1')
+  })
+
+  it('acts on 0 at the start', () => {
+    expect(display('-+')).toBe('0')
+    expect(press('-+').history).toBe('0 +')
+    expect(display('-+3=')).toBe('3')
+  })
+
+  it('treats a second "−" at the start as subtraction from 0', () => {
+    expect(display('--')).toBe('0')
+    expect(press('--').history).toBe('0 −')
+    expect(display('--5=')).toBe('-5')
+  })
+
+  it('drops the sign on "=" with nothing to calculate', () => {
+    expect(display('-=')).toBe('0')
+    expect(press('-=').signOnly).toBe(false)
+  })
+
+  it('uses the left-hand side on "=" after an operator and a sign', () => {
+    expect(display('2*-=')).toBe('4')
+  })
+
+  it('does not leave a stale sign after typing digits', () => {
+    expect(press('-5').signOnly).toBe(false)
+    expect(press('2*-3').signOnly).toBe(false)
+  })
+})
+
+describe('continuing from a rounded result', () => {
+  it('keeps the stored digits when the display is shortened', () => {
+    // 999999999999 × 999999999999 = 9.99999999998e23, shown as 1e24.
+    expect(display('999999999999*999999999999=')).toBe('1e24')
+    expect(display('999999999999*999999999999=/100000000000=')).toBe('9999999999980')
+  })
+
+  it('keeps the stored digits for "=" right after an operator', () => {
+    expect(display('999999999999*999999999999=+=')).toBe('2e24')
+    expect(press('999999999999*999999999999=+').accumulator).toBe(9.99999999998e23)
+  })
+
+  it('uses what was typed once a new number is entered', () => {
+    expect(display('999999999999*999999999999=5+1=')).toBe('6')
+  })
+
+  it('ignores "=" after a result without changing anything', () => {
+    const done = press('2+3=')
+    expect(reduce(done, { type: 'equals' })).toEqual(done)
   })
 })
 

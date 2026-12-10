@@ -23,6 +23,11 @@ export type CalcState = {
   operator: Operator | null
   /** True when the next digit starts a new number instead of extending the display. */
   fresh: boolean
+  /**
+   * True while only a minus sign has been typed for the next number
+   * ("−" as the first key, or right after an operator). The display shows "-0".
+   */
+  signOnly: boolean
   error: boolean
   /** The last expression, shown above the display: "2 +" while pending, "2 + 6 =" once done. */
   history: string
@@ -41,6 +46,7 @@ export const initialState: CalcState = {
   accumulator: null,
   operator: null,
   fresh: false,
+  signOnly: false,
   error: false,
   history: '',
 }
@@ -51,6 +57,7 @@ function errorState(history: string): CalcState {
     accumulator: null,
     operator: null,
     fresh: true,
+    signOnly: false,
     error: true,
     history,
   }
@@ -96,7 +103,7 @@ function inputDigit(state: CalcState, digit: string): CalcState {
   }
   const { display } = state
   if (display === '0') return { ...state, display: digit }
-  if (display === '-0') return { ...state, display: '-' + digit }
+  if (display === '-0') return { ...state, display: '-' + digit, signOnly: false }
   if (digitCount(display) >= MAX_DIGITS) return state
   return { ...state, display: display + digit }
 }
@@ -107,10 +114,22 @@ function inputDecimal(state: CalcState): CalcState {
   }
   const { display } = state
   if (display.includes('.') || digitCount(display) >= MAX_DIGITS) return state
-  return { ...state, display: display + '.' }
+  return { ...state, display: display + '.', signOnly: false }
 }
 
 function backspace(state: CalcState): CalcState {
+  if (state.signOnly) {
+    // Remove the sign: back to "no number typed yet".
+    if (state.operator !== null && state.accumulator !== null) {
+      return {
+        ...state,
+        display: formatNumber(state.accumulator),
+        fresh: true,
+        signOnly: false,
+      }
+    }
+    return { ...state, display: '0', signOnly: false }
+  }
   // Results and the left operand are not editable.
   if (state.fresh) return state
   const next = state.display.slice(0, -1)
@@ -121,6 +140,29 @@ function backspace(state: CalcState): CalcState {
 function chooseOperator(state: CalcState, operator: Operator): CalcState {
   if (state.error) return state
 
+  // "−" with no number typed yet starts a negative number: as the first key
+  // ("−5"), or after an operator ("2 × −3").
+  const atStart = state.operator === null && !state.fresh && state.display === '0'
+  const awaitingOperand = state.operator !== null && state.fresh
+  if (operator === 'subtract' && !state.signOnly && (atStart || awaitingOperand)) {
+    return { ...state, display: '-0', fresh: false, signOnly: true }
+  }
+
+  // An operator pressed after a lone sign cancels the sign: it replaces the
+  // pending operator, or acts on 0 at the start.
+  if (state.signOnly) {
+    const left = state.operator !== null ? (state.accumulator ?? 0) : 0
+    return {
+      ...state,
+      display: formatNumber(left),
+      accumulator: left,
+      operator,
+      fresh: true,
+      signOnly: false,
+      history: pendingText(left, operator),
+    }
+  }
+
   // No right-hand side typed yet: just swap the pending operator.
   if (state.operator && state.accumulator !== null && state.fresh) {
     return {
@@ -130,17 +172,11 @@ function chooseOperator(state: CalcState, operator: Operator): CalcState {
     }
   }
 
-  // "−" before any number starts a negative number ("−5").
-  if (
-    operator === 'subtract' &&
-    state.operator === null &&
-    !state.fresh &&
-    state.display === '0'
-  ) {
-    return { ...state, display: '-0' }
-  }
-
-  const current = Number(state.display)
+  // Continuing from a result uses its stored value, not the shortened text.
+  const current =
+    state.operator === null && state.fresh && state.accumulator !== null
+      ? state.accumulator
+      : Number(state.display)
   if (state.operator === null || state.accumulator === null) {
     return {
       ...state,
@@ -159,25 +195,31 @@ function chooseOperator(state: CalcState, operator: Operator): CalcState {
     accumulator: result,
     operator,
     fresh: true,
+    signOnly: false,
     error: false,
     history: pendingText(result, operator),
   }
 }
 
 function equals(state: CalcState): CalcState {
-  if (state.error || state.operator === null || state.accumulator === null) {
-    return state
+  if (state.error) return state
+  if (state.operator === null || state.accumulator === null) {
+    // A lone sign with nothing to calculate: drop it.
+    return state.signOnly ? { ...state, display: '0', signOnly: false } : state
   }
-  // With no right-hand side typed, the displayed value is used ("2 + =" gives 4).
-  const right = Number(state.display)
+  // With no right-hand side typed, the left-hand side is used ("2 + =" gives 4).
+  const right =
+    state.fresh || state.signOnly ? state.accumulator : Number(state.display)
   const history = completedText(state.accumulator, state.operator, right)
   const result = compute(state.accumulator, state.operator, right)
   if (result === null) return errorState(history)
   return {
     display: formatNumber(result),
-    accumulator: null,
+    // Kept so that an operator pressed next continues from the exact result.
+    accumulator: result,
     operator: null,
     fresh: true,
+    signOnly: false,
     error: false,
     history,
   }
