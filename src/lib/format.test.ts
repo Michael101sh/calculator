@@ -45,7 +45,7 @@ describe('formatNumber', () => {
   it('switches to exponent notation for large results', () => {
     expect(formatNumber(1e15)).toBe('1e15')
     expect(formatNumber(-1e15)).toBe('-1e15')
-    expect(formatNumber(123456789012345678)).toBe('1.2345678901e17')
+    expect(formatNumber(1.2345678901234568e17)).toBe('1.2345678901e17')
   })
 
   it('switches to exponent notation for tiny results', () => {
@@ -54,7 +54,7 @@ describe('formatNumber', () => {
   })
 
   it('keeps every result within the display width', () => {
-    const samples = [1 / 7, -1 / 7, 1e21, -1e21, 1.5e300, -1.5e-300, 123456789.123456789]
+    const samples = [1 / 7, -1 / 7, 1e21, -1e21, 1.5e300, -1.5e-300, 123456789.12345679]
     for (const n of samples) {
       expect(formatNumber(n).length).toBeLessThanOrEqual(MAX_DISPLAY_CHARS)
     }

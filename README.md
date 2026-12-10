@@ -1,32 +1,34 @@
-# React + TypeScript + Vite
+# Calculator
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A phone-style calculator built with React, TypeScript, Tailwind CSS v4 and Vite.
 
-Currently, two official plugins are available:
+- Operations: `+`, `−`, `×`, `÷`, executed immediately (`2 + 3 × 4 =` gives 20).
+- Decimals, negative numbers, Clear and Backspace.
+- Division by zero shows `Error`; the next digit clears it.
+- Results are rounded to 12 significant digits (`0.1 + 0.2` shows `0.3`).
+- A line above the result shows the last expression (`2 + 6 =`).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Keyboard
 
-## React Compiler
+| Key | Action |
+| --- | --- |
+| `0`–`9` | Digit |
+| `.` or `,` | Decimal point |
+| `+` `-` `*` `/` | Operators |
+| `Enter` or `=` | Equals |
+| `Backspace` | Delete last digit |
+| `Escape` | Clear |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Scripts
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```powershell
+npm run dev        # start the dev server
+npm test           # run the tests once
+npm run typecheck  # type-check the app and Vite config
+npm run build      # type-check and build for production
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Structure
+
+- `src/lib/` holds the calculator logic as pure functions, with no React: the reducer (`calculator.ts`), number formatting (`format.ts`) and keyboard mapping (`keyboard.ts`).
+- `src/components/` holds the UI, which dispatches actions to the reducer.

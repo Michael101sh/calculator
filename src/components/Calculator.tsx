@@ -1,5 +1,6 @@
-import { useReducer } from 'react'
+import { useEffect, useReducer } from 'react'
 import { initialState, keyToAction, reduce } from '../lib/calculator'
+import { keyboardKeyToKeyId } from '../lib/keyboard'
 import Display from './Display'
 import Keypad from './Keypad'
 
@@ -10,6 +11,19 @@ export default function Calculator() {
     const action = keyToAction(id)
     if (action) dispatch(action)
   }
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      const id = keyboardKeyToKeyId(event)
+      if (id === null) return
+      // Stops "/" opening quick find, and Enter clicking a focused keypad button.
+      event.preventDefault()
+      const action = keyToAction(id)
+      if (action) dispatch(action)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   return (
     <section
