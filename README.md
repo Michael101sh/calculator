@@ -2,6 +2,8 @@
 
 A phone-style calculator built with React, TypeScript, Tailwind CSS v4 and Vite.
 
+![The calculator showing 20 as the result of 2 + 3 × 4, with the last expression, 5 × 4 =, above it](docs/screenshot.png)
+
 - Operations: `+`, `−`, `×`, `÷`, executed immediately (`2 + 3 × 4 =` gives 20).
 - Decimals, negative numbers, Clear and Backspace.
 - Division by zero shows `Error`; the next digit clears it.
