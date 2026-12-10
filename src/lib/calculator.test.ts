@@ -167,9 +167,17 @@ describe('keyToAction', () => {
     expect(keyToAction('backspace')).toEqual({ type: 'backspace' })
   })
 
-  it('returns null for keys without an action yet', () => {
-    expect(keyToAction('+')).toBeNull()
-    expect(keyToAction('=')).toBeNull()
+  it('maps operator and equals keys', () => {
+    expect(keyToAction('+')).toEqual({ type: 'operator', operator: 'add' })
+    expect(keyToAction('-')).toEqual({ type: 'operator', operator: 'subtract' })
+    expect(keyToAction('*')).toEqual({ type: 'operator', operator: 'multiply' })
+    expect(keyToAction('/')).toEqual({ type: 'operator', operator: 'divide' })
+    expect(keyToAction('=')).toEqual({ type: 'equals' })
+  })
+
+  it('returns null for unknown keys', () => {
     expect(keyToAction('nope')).toBeNull()
+    expect(keyToAction('')).toBeNull()
+    expect(keyToAction('12')).toBeNull()
   })
 })
